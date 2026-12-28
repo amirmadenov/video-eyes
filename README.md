@@ -1,20 +1,35 @@
 # video-eyes
 
-Give **GPT Codex**, **Claude Code**, **Antigravity**, and **Gemini CLI** eyes for video files.
+Give Codex, Claude Code and other AI agents eyes for video.
 
-`video-eyes` turns any local video (screen recordings, bug repros, demos, tutorials) into timestamped keyframes, labeled contact sheets, and subtitles/transcripts — using only Python's standard library and `ffmpeg`. The coding agent inspects the contact sheets with its built-in image viewer (`view_image` in Codex, file reader in Claude Code), then zooms into specific seconds or pulls native-resolution frames to read small text or UI details.
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
+![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen.svg)
+![Works with: Codex | Claude Code | Gemini CLI](https://img.shields.io/badge/works%20with-Codex%20%7C%20Claude%20Code%20%7C%20Gemini%20CLI-purple.svg)
 
-## Why?
-
-Coding agents are great with screenshots, yet blind to `.mp4` and `.mov` screen recordings. Instead of wiring heavy cloud APIs or Python ML packages, `video-eyes` is:
-- **Zero Python dependencies** — single-file script (`scripts/video_eyes.py`), standard library only
-- **Local & offline** — runs `ffmpeg` / `ffprobe` locally; never uploads your screen recordings anywhere
-- **Token-budget friendly** — starts with compact `3x3` contact sheets and only zooms into windows or full-res frames when needed
-- **Cross-agent `SKILL.md`** — works anywhere the Agent Skills standard is supported
+`video-eyes` turns local video files (`.mp4`, `.mov`, `.mkv`, `.webm`, screen recordings, bug repros, tutorials) into timestamped keyframes, labeled contact sheets, and subtitles/transcripts — using only Python's standard library and `ffmpeg`.
 
 ## Demo
 
-> *Coming soon: add a screenshot or GIF of an overview contact sheet + Codex answering a UI bug question with exact `[MM:SS]` timestamps.*
+![video-eyes contact sheet](docs/demo-sheet.jpg)
+
+> **User:** Watch `bug.mp4` — when does login break?
+>
+> **Agent:** At `[00:06]` the app throws `TypeError: Cannot read properties of undefined (reading 'token')` at `LoginForm.tsx:42`; at `[00:09]` `npm test` reports `1 failed, 23 passed`.
+
+## How it works
+
+1. **`probe`** — inspects duration, resolution, fps, audio, and subtitle tracks via `ffprobe`.
+2. **`overview`** — detects scene changes with `ffmpeg`, burns `#N MM:SS.d` timestamps onto keyframes, and packs them into `3x3` contact sheets so the agent views the whole timeline in 1–3 images (`view_image` in Codex, file read in Claude Code).
+3. **`zoom` / `frame` / `subs`** — dives into a narrow time range at higher fps (`zoom`), pulls a native-resolution frame (`frame --width 0`) to read small stack traces or code, or extracts `.srt` subtitles (`subs`, with optional offline Whisper support).
+
+## Why?
+
+Coding agents are great with screenshots, yet blind to `.mp4` and `.mov` screen recordings. `video-eyes` keeps things simple:
+- **Zero Python dependencies** — single-file script (`scripts/video_eyes.py`), standard library only
+- **Local & offline** — runs `ffmpeg` / `ffprobe` on your machine; never uploads private recordings anywhere
+- **Token-budget friendly** — starts with compact contact sheets instead of flooding context with dozens of raw frames
+- **Cross-agent `SKILL.md`** — follows the open Agent Skills format
 
 ## Requirements
 
@@ -24,29 +39,34 @@ Coding agents are great with screenshots, yet blind to `.mp4` and `.mov` screen 
   - macOS: `brew install ffmpeg`
   - Linux (Debian/Ubuntu): `sudo apt install ffmpeg`
 - Optional:
-  - `yt-dlp` on `PATH` for `http(s)://` URLs
+  - `yt-dlp` on `PATH` for `http(s)://` URL inputs
   - `faster-whisper` or `openai-whisper` for offline speech transcription when a video has no subtitle track
 
 ## Installation
 
 ### GPT Codex
 
-Copy this repository folder into your Codex skills directory:
-
 - **Windows (PowerShell):**
   ```powershell
-  Copy-Item -Recurse -Force . "$env:USERPROFILE\.codex\skills\video-eyes"
+  git clone https://github.com/amirmadenov/video-eyes "$env:USERPROFILE\.codex\skills\video-eyes"
   ```
 - **macOS / Linux:**
   ```bash
-  mkdir -p ~/.codex/skills && cp -r . ~/.codex/skills/video-eyes
+  git clone https://github.com/amirmadenov/video-eyes ~/.codex/skills/video-eyes
   ```
 
 Restart Codex, then ask: *"Watch `bug_repro.mp4` and tell me what broke and when."*
 
-### Claude Code / Gemini CLI / Antigravity
+### Claude Code
 
-Copy the folder into your agent's skills directory (e.g. `~/.claude/skills/video-eyes` or `~/.gemini/antigravity/skills/video-eyes`).
+```bash
+git clone https://github.com/amirmadenov/video-eyes ~/.claude/skills/video-eyes
+```
+
+### Antigravity / other SKILL.md agents
+
+- **Antigravity (global):** clone into `~/.gemini/config/skills/video-eyes` (or `.agents/skills/video-eyes` per workspace).
+- **Gemini CLI / other agents:** clone into your agent's skills directory.
 
 ## CLI Usage
 
@@ -78,3 +98,5 @@ python -m unittest discover -s tests -v
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+Star the repo if it saved you a video upload ⭐
